@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dokument-Analyse Labor | Matelio RAG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 0 10px;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.8em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 350px 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+            font-size: 1.3em;
+        }
+
+        .upload-zone {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+
+        .upload-zone:hover {
+            background: #f8f9ff;
+            border-color: #764ba2;
+        }
+
+        .upload-zone.dragging {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.2s;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .info-box {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .info-box label {
+            display: block;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .info-box .value {
+            color: #333;
+            font-size: 14px;
+        }
+
+        .result-editor {
+            margin-top: 20px;
+        }
+
+        .json-editor {
+            width: 100%;
+            min-height: 300px;
+            max-height: 500px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            resize: vertical;
+        }
+
+        .iteration-history {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+
+        .iteration-badge {
+            background: #f8f9ff;
+            padding: 10px 20px;
+            border-radius: 6px;
+            border: 2px solid #ddd;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .iteration-badge.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .iteration-badge:hover {
+            border-color: #667eea;
+        }
+
+        .status {
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .status-analyzing {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .status-ready {
+            background: #28a745;
+            color: white;
+        }
+
+        .status-error {
+            background: #dc3545;
+            color: white;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .prompt-info {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .prompt-info h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .prompt-info pre {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+
+        /* Strukturierter Editor Styles */
+        .structured-field {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        .structured-field:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+
+        .field-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .field-label {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .field-feedback {
+            display: flex;
+            gap: 5px;
+        }
+
+        .feedback-btn {
+            border: none;
+            background: #f0f0f0;
+            padding: 4px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .feedback-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .feedback-btn.correct {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .feedback-btn.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .feedback-btn.active.correct {
+            background: #28a745;
+            color: white;
+        }
+
+        .feedback-btn.active.incorrect {
+            background: #dc3545;
+            color: white;
+        }
+
+        .add-field-btn {
+            border: none;
+            background: #28a745;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.2s;
+            margin-left: 5px;
+        }
+
+        .add-field-btn:hover {
+            background: #218838;
+            transform: scale(1.05);
+        }
+
+        .field-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .field-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .nested-object {
+            margin-left: 20px;
+            padding-left: 15px;
+            border-left: 3px solid #667eea;
+            margin-top: 10px;
+        }
+
+        .array-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            border-left: 3px solid #17a2b8;
+        }
+
+        .btn-small {
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-small:hover {
+            background: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Dokument-Analyse Labor <span style="font-size: 12px; color: #ccc; font-weight: normal;">(v2.2.0 - Add Field Button)</span></h1>
+
+        <div class="main-grid">
+            <!-- Linke Spalte: Upload & Info -->
+            <div>
+                <div class="card">
+                    <h2>📤 Dokument Upload</h2>
+                    
+                    <input type="text" id="tenantId" placeholder="Tenant ID" 
+                           style="width: 100%; padding: 10px; margin-bottom: 15px; border: 2px solid #ddd; border-radius: 6px;" 
+                           value="default">
+
+                    <div class="upload-zone" id="uploadZone">
+                        <div style="font-size: 48px; margin-bottom: 10px;">📄</div>
+                        <div style="font-size: 18px; font-weight: bold; margin-bottom: 5px;">
+                            PDF, TXT oder MD hochladen
+                        </div>
+                        <div style="color: #666; font-size: 14px;">
+                            Klicken oder Datei hierher ziehen
+                        </div>
+                    </div>
+
+                    <input type="file" id="fileInput" accept=".pdf,.txt,.md">
+                    
+                    <div id="fileInfo" style="display:none; margin-bottom: 15px;">
+                        <strong>Ausgewählt:</strong> <span id="fileName"></span>
+                    </div>
+
+                    <button class="btn" id="uploadBtn" disabled>🚀 Analyse starten</button>
+                </div>
+
+                <div class="card" id="infoCard" style="margin-top: 20px; display: none;">
+                    <h2>ℹ️ Analyse-Info</h2>
+                    
+                    <div class="info-box">
+                        <label>Dokument-Klasse:</label>
+                        <div class="value" id="docClass">-</div>
+                    </div>
+
+                    <div class="info-box">
+                        <label>Klassifizierungs-Confidence:</label>
+                        <div class="value" id="confidence">-</div>
+                    </div>
+
+                    <div class="info-box">
+                        <label>Begründung:</label>
+                        <div class="value" id="reasoning">-</div>
+                    </div>
+
+                    <div class="info-box">
+                        <label>Aktuelle Iteration:</label>
+                        <div class="value">
+                            <span id="currentIteration">1</span> / 
+                            <span id="totalIterations">1</span>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <label>Status:</label>
+                        <div id="statusBadge">
+                            <span class="status status-ready">Bereit</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rechte Spalte: Ergebnis & Editor -->
+            <div class="card">
+                <h2>🎯 Extrahierte Daten</h2>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>Analysiere Dokument...</div>
+                </div>
+
+                <div id="resultSection" style="display: none;">
+                    <div class="iteration-history" id="iterationHistory"></div>
+
+                    <div class="prompt-info" id="promptInfo" style="display: none;">
+                        <h4>📝 Prompt (editierbar)</h4>
+                        <textarea id="currentPrompt" class="json-editor" style="height: 150px;" placeholder="Prompt für die Extraktion..."></textarea>
+                        <h4 style="margin-top: 10px;">🎯 Instruction (editierbar)</h4>
+                        <textarea id="currentInstruction" class="json-editor" style="height: 100px;" placeholder="System-Instruction..."></textarea>
+                    </div>
+
+                    <div class="result-editor" style="margin-bottom: 20px;">
+                        <h3>🎯 Gewünschte Felder (Expected Schema):</h3>
+                        <textarea id="schemaEditor" class="json-editor" style="height: 200px;" placeholder='z.B.: {
+  "produktname": "",
+  "hersteller": "",
+  "abmessungen": {
+    "breite": "",
+    "hoehe": ""
+  },
+  "materialien": [],
+  "technische_daten": []
+}'></textarea>
+                        <div style="color: #666; font-size: 12px; margin-top: 5px;">
+                            💡 Definiere hier ALLE Felder, die extrahiert werden sollen. Arrays mit [], Objekte mit {}.
+                        </div>
+                    </div>
+
+                    <div class="result-editor">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <h3>✏️ Extrahierte Daten:</h3>
+                            <div>
+                                <button class="btn-small" id="toggleViewBtn" onclick="toggleEditorView()" 
+                                        style="padding: 8px 15px; font-size: 14px; font-weight: bold; background: #667eea; color: white;">
+                                    🔄 Zur strukturierten Ansicht
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- JSON Editor (original) -->
+                        <textarea id="jsonEditor" class="json-editor" style="display: block;" placeholder="Extrahierte Daten erscheinen hier..."></textarea>
+                        
+                        <!-- Strukturierter Editor (neu) -->
+                        <div id="structuredEditor" style="display: none;"></div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px;">
+                        <button class="btn btn-secondary" id="showPromptBtn">📝 Prompt anzeigen</button>
+                        <button class="btn" id="improveBtn">🔄 Mit Schema neu extrahieren</button>
+                    </div>
+
+                    <button class="btn btn-success" id="finalizeBtn" style="margin-top: 10px;">
+                        ✅ Fertig - Als Template speichern
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // API-Basis dynamisch vom aktuellen Origin ableiten, damit Port/Host flexibel bleiben
+    const API_BASE = `${window.location.origin.replace(/\/$/, '')}/api`;
+        let currentAnalysis = null;
+        let currentIterationIndex = 0;
+
+        const elements = {
+            uploadZone: document.getElementById('uploadZone'),
+            fileInput: document.getElementById('fileInput'),
+            uploadBtn: document.getElementById('uploadBtn'),
+            fileInfo: document.getElementById('fileInfo'),
+            fileName: document.getElementById('fileName'),
+            loading: document.getElementById('loading'),
+            resultSection: document.getElementById('resultSection'),
+            jsonEditor: document.getElementById('jsonEditor'),
+            schemaEditor: document.getElementById('schemaEditor'),
+            improveBtn: document.getElementById('improveBtn'),
+            finalizeBtn: document.getElementById('finalizeBtn'),
+            infoCard: document.getElementById('infoCard'),
+            tenantId: document.getElementById('tenantId'),
+            showPromptBtn: document.getElementById('showPromptBtn'),
+            promptInfo: document.getElementById('promptInfo')
+        };
+
+        // Check if we should load existing analysis
+        async function checkForExistingAnalysis() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const analysisId = urlParams.get('id');
+            
+            if (analysisId) {
+                console.log('Loading existing analysis:', analysisId);
+                elements.loading.classList.add('active');
+                
+                try {
+                    const response = await fetch(`${API_BASE}/analysis/${analysisId}`);
+                    if (!response.ok) {
+                        throw new Error('Analysis not found');
+                    }
+                    
+                    const analysis = await response.json();
+                    console.log('Loaded analysis:', analysis);
+                    
+                    // Set current analysis
+                    currentAnalysis = analysis;
+                    
+                    // Show results
+                    displayAnalysis(analysis);
+                    
+                    // Hide upload zone
+                    elements.uploadZone.style.display = 'none';
+                    
+                } catch (error) {
+                    console.error('Failed to load analysis:', error);
+                    alert('Fehler beim Laden der Analyse: ' + error.message);
+                } finally {
+                    elements.loading.classList.remove('active');
+                }
+            }
+        }
+
+        // Load on page load
+        checkForExistingAnalysis();
+
+        // Upload Zone Events
+        elements.uploadZone.addEventListener('click', () => elements.fileInput.click());
+
+        elements.uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            elements.uploadZone.classList.add('dragging');
+        });
+
+        elements.uploadZone.addEventListener('dragleave', () => {
+            elements.uploadZone.classList.remove('dragging');
+        });
+
+        let selectedFile = null;
+
+        elements.uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            elements.uploadZone.classList.remove('dragging');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                selectedFile = files[0];
+                handleFileSelect(selectedFile);
+            }
+        });
+
+        elements.fileInput.addEventListener('change', () => {
+            selectedFile = elements.fileInput.files[0];
+            handleFileSelect(selectedFile);
+        });
+
+        function handleFileSelect(file) {
+            if (file) {
+                elements.fileName.textContent = file.name;
+                elements.fileInfo.style.display = 'block';
+                elements.uploadBtn.disabled = false;
+            }
+        }
+
+        // Upload & Analyze
+        elements.uploadBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const tenantId = elements.tenantId.value || 'default';
+
+            elements.loading.classList.add('active');
+            elements.uploadBtn.disabled = true;
+
+            try {
+                console.log('Starting upload for file:', selectedFile.name, 'Size:', selectedFile.size);
+                
+                // Read file as ArrayBuffer, then send
+                const arrayBuffer = await selectedFile.arrayBuffer();
+                
+                // Encode filename to handle special characters (umlauts, etc.)
+                const encodedFileName = encodeURIComponent(selectedFile.name);
+                
+                const response = await fetch(`${API_BASE}/analysis/upload`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Tenant-Id': tenantId,
+                        'X-File-Name': encodedFileName,
+                        'Content-Type': 'application/octet-stream'
+                    },
+                    body: arrayBuffer
+                });
+
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`Upload fehlgeschlagen: ${response.status} ${response.statusText} - ${errorText}`);
+                }
+
+                const result = await response.json();
+                currentAnalysis = result;
+                currentIterationIndex = 0;
+
+                displayAnalysis(result);
+
+            } catch (error) {
+                alert('Fehler beim Upload: ' + error.message);
+                console.error('Upload error:', error);
+            } finally {
+                elements.loading.classList.remove('active');
+                elements.uploadBtn.disabled = false;
+            }
+        });
+
+        function displayAnalysis(analysis) {
+            elements.infoCard.style.display = 'block';
+            elements.resultSection.style.display = 'block';
+
+            // Info aktualisieren
+            document.getElementById('docClass').textContent = analysis.documentClass || 'Unbekannt';
+            document.getElementById('confidence').textContent = 
+                analysis.classification ? `${(analysis.classification.confidence * 100).toFixed(1)}%` : '-';
+            document.getElementById('reasoning').textContent = 
+                analysis.classification?.reasoning || '-';
+            document.getElementById('currentIteration').textContent = analysis.currentIteration || 1;
+            document.getElementById('totalIterations').textContent = analysis.currentIteration || 1;
+
+            // Iterationen speichern (falls vorhanden)
+            if (analysis.iterations) {
+                currentAnalysis.iterations = analysis.iterations;
+            } else {
+                // Bei Upload: Erste Iteration manuell erstellen
+                currentAnalysis.iterations = [{
+                    version: 1,
+                    prompt: analysis.optimizedPrompt || '',
+                    instruction: analysis.optimizedInstruction || '',
+                    result: analysis.initialResult || analysis.newResult
+                }];
+            }
+
+            // Ergebnis anzeigen
+            const result = analysis.initialResult || analysis.newResult;
+            elements.jsonEditor.value = JSON.stringify(result, null, 2);
+
+            // Schema aus aktuellem Ergebnis generieren (mit leeren Werten als Template)
+            if (result) {
+                const schema = generateSchemaFromData(result);
+                elements.schemaEditor.value = JSON.stringify(schema, null, 2);
+            }
+
+            // Prompt Info
+            document.getElementById('currentPrompt').value = analysis.optimizedPrompt || 'N/A';
+            document.getElementById('currentInstruction').value = analysis.optimizedInstruction || 'N/A';
+
+            updateIterationHistory();
+        }
+
+        // Generiere Schema-Template aus aktuellen Daten
+        function generateSchemaFromData(data) {
+            if (Array.isArray(data)) {
+                return data.length > 0 ? [generateSchemaFromData(data[0])] : [];
+            }
+            
+            if (typeof data === 'object' && data !== null) {
+                const schema = {};
+                for (const key in data) {
+                    const value = data[key];
+                    if (Array.isArray(value)) {
+                        schema[key] = value.length > 0 ? [generateSchemaFromData(value[0])] : [];
+                    } else if (typeof value === 'object' && value !== null) {
+                        schema[key] = generateSchemaFromData(value);
+                    } else {
+                        // Leerer String als Platzhalter
+                        schema[key] = "";
+                    }
+                }
+                return schema;
+            }
+            
+            return "";
+        }
+
+        function updateIterationHistory() {
+            const container = document.getElementById('iterationHistory');
+            container.innerHTML = '';
+
+            for (let i = 0; i < (currentAnalysis.currentIteration || 1); i++) {
+                const badge = document.createElement('div');
+                badge.className = 'iteration-badge' + (i === currentIterationIndex ? ' active' : '');
+                badge.textContent = `Version ${i + 1}`;
+                badge.onclick = () => loadIteration(i);
+                container.appendChild(badge);
+            }
+        }
+
+        function loadIteration(index) {
+            currentIterationIndex = index;
+            updateIterationHistory();
+            
+            // Iteration-Daten laden, wenn verfügbar
+            if (currentAnalysis.iterations && currentAnalysis.iterations[index]) {
+                const iteration = currentAnalysis.iterations[index];
+                
+                // Prompt und Instruction aktualisieren
+                document.getElementById('currentPrompt').value = iteration.prompt || 'N/A';
+                document.getElementById('currentInstruction').value = iteration.instruction || 'N/A';
+                
+                // Extracted Data aktualisieren
+                elements.jsonEditor.value = JSON.stringify(iteration.result, null, 2);
+                
+                // Schema aus den Daten der Iteration generieren
+                if (iteration.result) {
+                    const schema = generateSchemaFromData(iteration.result);
+                    elements.schemaEditor.value = JSON.stringify(schema, null, 2);
+                }
+                
+                // Iteration-Anzeige aktualisieren
+                document.getElementById('currentIteration').textContent = iteration.version;
+            }
+        }
+
+        // Prompt anzeigen/verstecken
+        elements.showPromptBtn.addEventListener('click', () => {
+            const isVisible = elements.promptInfo.style.display !== 'none';
+            elements.promptInfo.style.display = isVisible ? 'none' : 'block';
+            elements.showPromptBtn.textContent = isVisible ? '📝 Prompt anzeigen' : '🙈 Prompt verstecken';
+        });
+
+        // Improve Iteration
+        elements.improveBtn.addEventListener('click', async () => {
+            if (!currentAnalysis) return;
+
+            const tenantId = elements.tenantId.value || 'default';
+            
+            // JSON validieren
+            let userCorrections;
+            try {
+                userCorrections = JSON.parse(elements.jsonEditor.value);
+            } catch (e) {
+                alert('JSON Syntax-Fehler in extrahierten Daten!\n\n' + e.message + '\n\nBitte überprüfe das JSON im Editor.');
+                // Zeige Fehlerposition im Editor
+                const lines = elements.jsonEditor.value.split('\n');
+                const errorMatch = e.message.match(/position (\d+)/);
+                if (errorMatch) {
+                    const pos = parseInt(errorMatch[1]);
+                    let charCount = 0;
+                    for (let i = 0; i < lines.length; i++) {
+                        charCount += lines[i].length + 1; // +1 for newline
+                        if (charCount >= pos) {
+                            console.error(`JSON Fehler in Zeile ${i + 1}: ${lines[i]}`);
+                            alert(`Fehler in Zeile ${i + 1}:\n${lines[i]}`);
+                            break;
+                        }
+                    }
+                }
+                return;
+            }
+
+            // Schema validieren (optional)
+            let expectedSchema = null;
+            const schemaText = elements.schemaEditor.value.trim();
+            if (schemaText) {
+                try {
+                    expectedSchema = JSON.parse(schemaText);
+                    console.log('Using custom schema:', expectedSchema);
+                } catch (e) {
+                    alert('JSON Syntax-Fehler im Schema!\n\n' + e.message + '\n\nBitte überprüfe das Schema-JSON.');
+                    return;
+                }
+            }
+
+            // Custom Prompt und Instruction lesen (falls editiert)
+            let customPrompt = null;
+            let customInstruction = null;
+            const promptText = document.getElementById('currentPrompt').value.trim();
+            const instructionText = document.getElementById('currentInstruction').value.trim();
+            
+            if (promptText && promptText !== 'N/A') {
+                customPrompt = promptText;
+                console.log('Using custom prompt');
+            }
+            if (instructionText && instructionText !== 'N/A') {
+                customInstruction = instructionText;
+                console.log('Using custom instruction');
+            }
+
+            elements.loading.classList.add('active');
+            elements.improveBtn.disabled = true;
+
+            try {
+                // Payload mit allen optionalen Feldern
+                const payload = { ...userCorrections };
+                if (expectedSchema) payload.__expectedSchema = expectedSchema;
+                if (customPrompt) payload.__customPrompt = customPrompt;
+                if (customInstruction) payload.__customInstruction = customInstruction;
+
+                const response = await fetch(`${API_BASE}/analysis/${currentAnalysis.analysisId}/improve`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Tenant-Id': tenantId
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Optimierung fehlgeschlagen: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                
+                // Update current analysis
+                currentAnalysis.currentIteration = result.iteration;
+                currentAnalysis.optimizedPrompt = result.optimizedPrompt;
+                currentAnalysis.optimizedInstruction = result.optimizedInstruction;
+
+                // Neue Iteration zu den gespeicherten Iterationen hinzufügen
+                if (!currentAnalysis.iterations) {
+                    currentAnalysis.iterations = [];
+                }
+                currentAnalysis.iterations.push({
+                    version: result.iteration,
+                    prompt: result.optimizedPrompt,
+                    instruction: result.optimizedInstruction,
+                    result: result.newResult
+                });
+
+                // Zur neuesten Iteration springen
+                currentIterationIndex = currentAnalysis.iterations.length - 1;
+
+                // Show new result
+                elements.jsonEditor.value = JSON.stringify(result.newResult, null, 2);
+                
+                // Schema aus neuem Ergebnis generieren
+                if (result.newResult) {
+                    const schema = generateSchemaFromData(result.newResult);
+                    elements.schemaEditor.value = JSON.stringify(schema, null, 2);
+                }
+                
+                // Update prompt info
+                document.getElementById('currentPrompt').value = result.optimizedPrompt;
+                document.getElementById('currentInstruction').value = result.optimizedInstruction;
+                document.getElementById('currentIteration').textContent = result.iteration;
+                document.getElementById('totalIterations').textContent = result.iteration;
+
+                updateIterationHistory();
+
+                alert(`✅ Iteration ${result.iteration} abgeschlossen!\n\n` +
+                      `Verbesserungen: ${result.reasoning}`);
+
+            } catch (error) {
+                alert('Fehler bei Optimierung: ' + error.message);
+                console.error(error);
+            } finally {
+                elements.loading.classList.remove('active');
+                elements.improveBtn.disabled = false;
+            }
+        });
+
+        // Finalize
+        elements.finalizeBtn.addEventListener('click', async () => {
+            if (!currentAnalysis) return;
+
+            if (!confirm('Möchten Sie diese Analyse finalisieren und als Template speichern?')) {
+                return;
+            }
+
+            const tenantId = elements.tenantId.value || 'default';
+
+            elements.loading.classList.add('active');
+            elements.finalizeBtn.disabled = true;
+
+            try {
+                const response = await fetch(`${API_BASE}/analysis/${currentAnalysis.analysisId}/finalize`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Tenant-Id': tenantId
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Finalisierung fehlgeschlagen: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+
+                alert(`✅ Analyse finalisiert!\n\n` +
+                      `Template-Klasse: ${result.templateClassName}\n` +
+                      `Anzahl Iterationen: ${result.totalIterations}\n\n` +
+                      `Dieser optimierte Prompt wird für zukünftige Dokumente dieser Klasse verwendet.`);
+
+                // Reset
+                currentAnalysis = null;
+                elements.resultSection.style.display = 'none';
+                elements.infoCard.style.display = 'none';
+                elements.fileInfo.style.display = 'none';
+                elements.fileInput.value = '';
+                elements.uploadBtn.disabled = true;
+
+            } catch (error) {
+                alert('Fehler bei Finalisierung: ' + error.message);
+                console.error(error);
+            } finally {
+                elements.loading.classList.remove('active');
+                elements.finalizeBtn.disabled = false;
+            }
+        });
+        
+        // ==================== STRUKTURIERTER EDITOR ====================
+        
+        let currentEditorMode = 'json'; // 'json' oder 'structured'
+        let fieldFeedback = {}; // Speichert Feedback pro Feld-Pfad
+        
+        function toggleEditorView() {
+            const jsonEditor = document.getElementById('jsonEditor');
+            const structuredEditor = document.getElementById('structuredEditor');
+            const toggleBtn = document.getElementById('toggleViewBtn');
+            
+            if (currentEditorMode === 'json') {
+                // Wechsel zu strukturierter Ansicht
+                try {
+                    const data = JSON.parse(jsonEditor.value);
+                    renderStructuredEditor(data, structuredEditor);
+                    jsonEditor.style.display = 'none';
+                    structuredEditor.style.display = 'block';
+                    toggleBtn.textContent = '🔄 Zur JSON-Ansicht';
+                    currentEditorMode = 'structured';
+                } catch (e) {
+                    alert('JSON Syntax-Fehler! Bitte korrigiere das JSON zuerst.\n\n' + e.message);
+                }
+            } else {
+                // Wechsel zu JSON-Ansicht (Änderungen übernehmen)
+                try {
+                    const data = extractStructuredData();
+                    jsonEditor.value = JSON.stringify(data, null, 2);
+                    jsonEditor.style.display = 'block';
+                    structuredEditor.style.display = 'none';
+                    toggleBtn.textContent = '🔄 Zur strukturierten Ansicht';
+                    currentEditorMode = 'json';
+                } catch (e) {
+                    alert('Fehler beim Speichern der Änderungen:\n\n' + e.message);
+                }
+            }
+        }
+        
+        function renderStructuredEditor(data, container, path = '') {
+            container.innerHTML = '';
+            renderValue(data, container, path);
+        }
+        
+        function renderValue(value, container, path) {
+            if (value === null || value === undefined) {
+                renderField('null/undefined', '', container, path, 'text');
+            } else if (Array.isArray(value)) {
+                renderArray(value, container, path);
+            } else if (typeof value === 'object') {
+                renderObject(value, container, path);
+            } else {
+                // Primitiver Wert
+                renderField(path.split('.').pop() || 'value', value, container, path, typeof value);
+            }
+        }
+        
+        function renderObject(obj, container, path) {
+            for (const [key, value] of Object.entries(obj)) {
+                const fieldPath = path ? `${path}.${key}` : key;
+                
+                if (value === null || value === undefined) {
+                    renderField(key, '', container, fieldPath, 'text');
+                } else if (Array.isArray(value)) {
+                    // Array-Header
+                    const arrayHeader = document.createElement('div');
+                    arrayHeader.className = 'field-label';
+                    arrayHeader.style.marginTop = '15px';
+                    arrayHeader.style.marginBottom = '8px';
+                    arrayHeader.innerHTML = `<strong>${key}</strong> (Array mit ${value.length} Element${value.length !== 1 ? 'en' : ''}):`;
+                    container.appendChild(arrayHeader);
+                    
+                    renderArray(value, container, fieldPath);
+                } else if (typeof value === 'object') {
+                    // Verschachteltes Objekt
+                    const objectHeader = document.createElement('div');
+                    objectHeader.className = 'field-label';
+                    objectHeader.style.marginTop = '15px';
+                    objectHeader.style.marginBottom = '8px';
+                    objectHeader.innerHTML = `<strong>${key}</strong>:`;
+                    container.appendChild(objectHeader);
+                    
+                    const nestedDiv = document.createElement('div');
+                    nestedDiv.className = 'nested-object';
+                    container.appendChild(nestedDiv);
+                    
+                    renderObject(value, nestedDiv, fieldPath);
+                } else {
+                    // Primitiver Wert
+                    renderField(key, value, container, fieldPath, typeof value);
+                }
+            }
+        }
+        
+        function renderArray(arr, container, path) {
+            arr.forEach((item, index) => {
+                const itemPath = `${path}[${index}]`;
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'array-item';
+                container.appendChild(itemDiv);
+                
+                const itemHeader = document.createElement('div');
+                itemHeader.style.fontWeight = 'bold';
+                itemHeader.style.marginBottom = '8px';
+                itemHeader.style.color = '#17a2b8';
+                itemHeader.textContent = `Element ${index + 1}`;
+                itemDiv.appendChild(itemHeader);
+                
+                if (typeof item === 'object' && !Array.isArray(item)) {
+                    renderObject(item, itemDiv, itemPath);
+                } else if (Array.isArray(item)) {
+                    renderArray(item, itemDiv, itemPath);
+                } else {
+                    renderField('Wert', item, itemDiv, itemPath, typeof item);
+                }
+            });
+        }
+        
+        function renderField(label, value, container, path, type) {
+            const fieldDiv = document.createElement('div');
+            fieldDiv.className = 'structured-field';
+            fieldDiv.dataset.path = path;
+            
+            // Header mit Label und Feedback-Buttons
+            const header = document.createElement('div');
+            header.className = 'field-header';
+            
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'field-label';
+            labelSpan.textContent = label;
+            header.appendChild(labelSpan);
+            
+            // Feedback-Buttons
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'field-feedback';
+            
+            const correctBtn = document.createElement('button');
+            correctBtn.className = 'feedback-btn correct';
+            correctBtn.innerHTML = '✓';
+            correctBtn.title = 'Richtig';
+            correctBtn.onclick = () => setFeedback(path, true, correctBtn, incorrectBtn);
+            
+            const incorrectBtn = document.createElement('button');
+            incorrectBtn.className = 'feedback-btn incorrect';
+            incorrectBtn.innerHTML = '✗';
+            incorrectBtn.title = 'Falsch';
+            incorrectBtn.onclick = () => setFeedback(path, false, correctBtn, incorrectBtn);
+            
+            const addBtn = document.createElement('button');
+            addBtn.className = 'add-field-btn';
+            addBtn.innerHTML = '+';
+            addBtn.title = 'Neues Feld hinzufügen';
+            addBtn.onclick = () => addNewField(container, path);
+            
+            // Gespeichertes Feedback anwenden
+            if (fieldFeedback[path] === true) {
+                correctBtn.classList.add('active');
+            } else if (fieldFeedback[path] === false) {
+                incorrectBtn.classList.add('active');
+            }
+            
+            feedbackDiv.appendChild(correctBtn);
+            feedbackDiv.appendChild(incorrectBtn);
+            feedbackDiv.appendChild(addBtn);
+            header.appendChild(feedbackDiv);
+            
+            fieldDiv.appendChild(header);
+            
+            // Input-Feld
+            const input = document.createElement('input');
+            input.type = type === 'number' ? 'number' : 'text';
+            input.className = 'field-input';
+            input.value = value !== null && value !== undefined ? value : '';
+            input.dataset.path = path;
+            fieldDiv.appendChild(input);
+            
+            container.appendChild(fieldDiv);
+        }
+        
+        function addNewField(container, afterPath) {
+            // Dialog zum Eingeben des neuen Feldnamens
+            const fieldName = prompt('Name des neuen Feldes:');
+            if (!fieldName || fieldName.trim() === '') {
+                return;
+            }
+            
+            // Bestimme den neuen Pfad (auf gleicher Ebene wie afterPath)
+            const pathParts = afterPath.split('.');
+            pathParts[pathParts.length - 1] = fieldName.trim();
+            const newPath = pathParts.join('.');
+            
+            // Prüfe ob Feld bereits existiert
+            const existingInputs = document.querySelectorAll(`.field-input[data-path="${newPath}"]`);
+            if (existingInputs.length > 0) {
+                alert('Ein Feld mit diesem Namen existiert bereits!');
+                return;
+            }
+            
+            // Neues Feld direkt nach dem aktuellen einfügen
+            const fieldDiv = document.createElement('div');
+            fieldDiv.className = 'structured-field';
+            fieldDiv.dataset.path = newPath;
+            fieldDiv.style.background = '#e8f5e9'; // Grüner Hintergrund für neue Felder
+            
+            // Header
+            const header = document.createElement('div');
+            header.className = 'field-header';
+            
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'field-label';
+            labelSpan.innerHTML = `${fieldName} <span style="color: #28a745; font-size: 11px;">(NEU)</span>`;
+            header.appendChild(labelSpan);
+            
+            // Feedback-Buttons
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'field-feedback';
+            
+            const correctBtn = document.createElement('button');
+            correctBtn.className = 'feedback-btn correct';
+            correctBtn.innerHTML = '✓';
+            correctBtn.title = 'Richtig';
+            correctBtn.onclick = () => setFeedback(newPath, true, correctBtn, incorrectBtn);
+            
+            const incorrectBtn = document.createElement('button');
+            incorrectBtn.className = 'feedback-btn incorrect';
+            incorrectBtn.innerHTML = '✗';
+            incorrectBtn.title = 'Falsch';
+            incorrectBtn.onclick = () => setFeedback(newPath, false, correctBtn, incorrectBtn);
+            
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'feedback-btn';
+            removeBtn.innerHTML = '🗑️';
+            removeBtn.title = 'Feld entfernen';
+            removeBtn.style.background = '#dc3545';
+            removeBtn.style.color = 'white';
+            removeBtn.onclick = () => {
+                if (confirm(`Feld "${fieldName}" wirklich entfernen?`)) {
+                    fieldDiv.remove();
+                    delete fieldFeedback[newPath];
+                }
+            };
+            
+            feedbackDiv.appendChild(correctBtn);
+            feedbackDiv.appendChild(incorrectBtn);
+            feedbackDiv.appendChild(removeBtn);
+            header.appendChild(feedbackDiv);
+            
+            fieldDiv.appendChild(header);
+            
+            // Input-Feld
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'field-input';
+            input.placeholder = 'Wert eingeben...';
+            input.dataset.path = newPath;
+            fieldDiv.appendChild(input);
+            
+            // Nach dem aktuellen Feld einfügen
+            const currentField = container.querySelector(`[data-path="${afterPath}"]`);
+            if (currentField && currentField.nextSibling) {
+                container.insertBefore(fieldDiv, currentField.nextSibling);
+            } else {
+                container.appendChild(fieldDiv);
+            }
+            
+            // Fokus auf das neue Input-Feld
+            input.focus();
+            
+            console.log('Neues Feld hinzugefügt:', newPath);
+        }
+        
+        function setFeedback(path, isCorrect, correctBtn, incorrectBtn) {
+            if (fieldFeedback[path] === isCorrect) {
+                // Toggle off
+                delete fieldFeedback[path];
+                correctBtn.classList.remove('active');
+                incorrectBtn.classList.remove('active');
+            } else {
+                // Set feedback
+                fieldFeedback[path] = isCorrect;
+                if (isCorrect) {
+                    correctBtn.classList.add('active');
+                    incorrectBtn.classList.remove('active');
+                } else {
+                    incorrectBtn.classList.add('active');
+                    correctBtn.classList.remove('active');
+                }
+            }
+            
+            console.log('Feedback aktualisiert:', fieldFeedback);
+        }
+        
+        function extractStructuredData() {
+            const structuredEditor = document.getElementById('structuredEditor');
+            const inputs = structuredEditor.querySelectorAll('.field-input');
+            
+            // Rekonstruiere das Objekt aus den Inputs
+            const result = {};
+            
+            inputs.forEach(input => {
+                const path = input.dataset.path;
+                const value = input.value;
+                setNestedValue(result, path, value);
+            });
+            
+            return result;
+        }
+        
+        function setNestedValue(obj, path, value) {
+            const parts = path.match(/([^.\[\]]+)|\[(\d+)\]/g);
+            let current = obj;
+            
+            for (let i = 0; i < parts.length - 1; i++) {
+                const part = parts[i];
+                const isArray = /\[(\d+)\]/.test(parts[i + 1]);
+                
+                if (part.startsWith('[')) {
+                    // Array-Index
+                    const index = parseInt(part.match(/\d+/)[0]);
+                    if (!Array.isArray(current)) {
+                        current = [];
+                    }
+                    if (!current[index]) {
+                        current[index] = isArray ? [] : {};
+                    }
+                    current = current[index];
+                } else {
+                    // Objekt-Key
+                    if (!current[part]) {
+                        current[part] = isArray ? [] : {};
+                    }
+                    current = current[part];
+                }
+            }
+            
+            // Letzten Wert setzen
+            const lastPart = parts[parts.length - 1];
+            if (lastPart.startsWith('[')) {
+                const index = parseInt(lastPart.match(/\d+/)[0]);
+                current[index] = value;
+            } else {
+                current[lastPart] = value;
+            }
+        }
+        
+        // Expose toggle function globally
+        window.toggleEditorView = toggleEditorView;
+        
+        // ==================== ENDE STRUKTURIERTER EDITOR ====================
+        
+    </script>
+</body>
+</html>

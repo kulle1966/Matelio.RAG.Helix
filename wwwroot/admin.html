@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Admin - Verwaltung</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .tab-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .tab-button.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="file"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        textarea {
+            min-height: 150px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            resize: vertical;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .action-button {
+            padding: 6px 12px;
+            font-size: 14px;
+            margin: 0 5px;
+        }
+
+        .delete-button {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .edit-button {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 RAG Admin Panel</h1>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('upload')">📄 Dokumente hochladen</button>
+            <button class="tab-button" onclick="switchTab('instructions')">💡 Instruktionen verwalten</button>
+            <button class="tab-button" onclick="switchTab('documents')">📚 Dokument-Übersicht</button>
+            <button class="tab-button" onclick="switchTab('index')">⚙️ Index-Management</button>
+        </div>
+
+        <!-- Tab: Dokumente hochladen -->
+        <div id="upload-tab" class="tab-content active">
+            <div class="section">
+                <h2>Dokument hochladen</h2>
+                <div class="form-group">
+                    <label for="upload-tenant">Tenant-ID *</label>
+                    <input type="text" id="upload-tenant" placeholder="z.B. kunde1, default" value="default">
+                </div>
+                <div class="form-group">
+                    <label for="file-input">Datei auswählen (PDF, TXT, MD) *</label>
+                    <input type="file" id="file-input" accept=".pdf,.txt,.md">
+                </div>
+                <button onclick="uploadDocument()">Hochladen</button>
+                <div id="upload-status" class="status"></div>
+            </div>
+        </div>
+
+        <!-- Tab: Instruktionen -->
+        <div id="instructions-tab" class="tab-content">
+            <div class="section">
+                <h2>Tenant-Instruktion erstellen/bearbeiten</h2>
+                <div class="form-group">
+                    <label for="inst-tenant">Tenant-ID *</label>
+                    <input type="text" id="inst-tenant" placeholder="z.B. kunde1">
+                </div>
+                <div class="form-group">
+                    <label for="inst-text">Instruktion *</label>
+                    <textarea id="inst-text" placeholder="Du bist ein Experte für..."></textarea>
+                </div>
+                <div class="button-group">
+                    <button onclick="saveInstruction()">Speichern</button>
+                    <button onclick="loadInstruction()">Laden</button>
+                    <button class="delete-button" onclick="deleteInstruction()">Löschen</button>
+                </div>
+                <div id="inst-status" class="status"></div>
+            </div>
+
+            <div class="section">
+                <h2>Alle Instruktionen</h2>
+                <button onclick="listInstructions()">Aktualisieren</button>
+                <div id="inst-list"></div>
+            </div>
+        </div>
+
+        <!-- Tab: Dokumente -->
+        <div id="documents-tab" class="tab-content">
+            <div class="section">
+                <h2>Dokument-Übersicht</h2>
+                <div class="form-group">
+                    <label for="doc-tenant">Tenant-ID</label>
+                    <input type="text" id="doc-tenant" placeholder="z.B. kunde1 (leer = alle)" value="default">
+                </div>
+                <button onclick="loadDocuments()">Dokumente laden</button>
+                <div id="doc-status" class="status"></div>
+                <div id="doc-list"></div>
+            </div>
+        </div>
+
+        <!-- Tab: Index Management -->
+        <div id="index-tab" class="tab-content">
+            <div class="section">
+                <h2>Index-Status</h2>
+                <button onclick="loadIndexStatus()">Status aktualisieren</button>
+                <div id="index-status-display" class="stat-grid"></div>
+            </div>
+
+            <div class="section">
+                <h2>Index-Verwaltung</h2>
+                <div class="form-group">
+                    <label for="clear-tenant">Tenant-ID (für Clear)</label>
+                    <input type="text" id="clear-tenant" placeholder="z.B. kunde1 oder leer für alle" value="default">
+                </div>
+                <div class="button-group">
+                    <button class="delete-button" onclick="clearIndex()">Index leeren (für Tenant)</button>
+                    <button class="delete-button" onclick="recreateIndex()">Index komplett neu erstellen</button>
+                </div>
+                <div id="index-status" class="status"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:7071/api';
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function showStatus(elementId, message, type) {
+            const statusEl = document.getElementById(elementId);
+            statusEl.textContent = message;
+            statusEl.className = 'status ' + type;
+            statusEl.style.display = 'block';
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 5000);
+        }
+
+        // Upload Document
+        async function uploadDocument() {
+            const tenantId = document.getElementById('upload-tenant').value || 'default';
+            const fileInput = document.getElementById('file-input');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showStatus('upload-status', 'Bitte wählen Sie eine Datei aus', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(`${API_BASE}/documents/upload`, {
+                    method: 'POST',
+                    headers: { 'X-Tenant-Id': tenantId },
+                    body: formData
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    showStatus('upload-status', `Dokument erfolgreich hochgeladen für Tenant: ${tenantId}`, 'success');
+                    fileInput.value = '';
+                } else {
+                    showStatus('upload-status', 'Fehler: ' + (result.error || 'Upload fehlgeschlagen'), 'error');
+                }
+            } catch (error) {
+                showStatus('upload-status', 'Fehler: ' + error.message, 'error');
+            }
+        }
+
+        // Instructions Management
+        async function saveInstruction() {
+            const tenantId = document.getElementById('inst-tenant').value;
+            const instruction = document.getElementById('inst-text').value;
+
+            if (!tenantId || !instruction) {
+                showStatus('inst-status', 'Bitte Tenant-ID und Instruktion eingeben', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/tenants/${tenantId}/instruction`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ instruction })
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    showStatus('inst-status', `Instruktion für ${tenantId} gespeichert`, 'success');
+                } else {
+                    showStatus('inst-status', 'Fehler: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showStatus('inst-status', 'Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function loadInstruction() {
+            const tenantId = document.getElementById('inst-tenant').value;
+            if (!tenantId) {
+                showStatus('inst-status', 'Bitte Tenant-ID eingeben', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/tenants/${tenantId}/instruction`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('inst-text').value = result.instruction;
+                    showStatus('inst-status', `Instruktion für ${tenantId} geladen`, 'info');
+                } else {
+                    showStatus('inst-status', 'Fehler beim Laden', 'error');
+                }
+            } catch (error) {
+                showStatus('inst-status', 'Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteInstruction() {
+            const tenantId = document.getElementById('inst-tenant').value;
+            if (!tenantId || !confirm(`Instruktion für ${tenantId} wirklich löschen?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/tenants/${tenantId}/instruction`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    document.getElementById('inst-text').value = '';
+                    showStatus('inst-status', `Instruktion für ${tenantId} gelöscht`, 'success');
+                } else {
+                    showStatus('inst-status', 'Fehler: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showStatus('inst-status', 'Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function listInstructions() {
+            try {
+                const response = await fetch(`${API_BASE}/tenants/instructions`);
+                const result = await response.json();
+
+                const listEl = document.getElementById('inst-list');
+                if (result.tenants && result.tenants.length > 0) {
+                    let html = '<table><tr><th>Tenant-ID</th><th>Instruktion (Vorschau)</th><th>Aktualisiert</th><th>Aktionen</th></tr>';
+                    result.tenants.forEach(t => {
+                        const preview = t.instruction.substring(0, 100) + (t.instruction.length > 100 ? '...' : '');
+                        html += `<tr>
+                            <td>${t.tenantId}</td>
+                            <td>${preview}</td>
+                            <td>${new Date(t.updatedAt).toLocaleString('de-DE')}</td>
+                            <td>
+                                <button class="action-button edit-button" onclick="editInstruction('${t.tenantId}')">Bearbeiten</button>
+                            </td>
+                        </tr>`;
+                    });
+                    html += '</table>';
+                    listEl.innerHTML = html;
+                } else {
+                    listEl.innerHTML = '<p>Keine Instruktionen vorhanden</p>';
+                }
+            } catch (error) {
+                showStatus('inst-status', 'Fehler: ' + error.message, 'error');
+            }
+        }
+
+        function editInstruction(tenantId) {
+            document.getElementById('inst-tenant').value = tenantId;
+            loadInstruction();
+            switchTab('instructions');
+        }
+
+        // Documents Management
+        async function loadDocuments() {
+            const tenantId = document.getElementById('doc-tenant').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/documents/search?query=*`, {
+                    headers: { 'X-Tenant-Id': tenantId || 'default' }
+                });
+
+                const result = await response.json();
+                const listEl = document.getElementById('doc-list');
+
+                if (result.results && result.results.length > 0) {
+                    let html = '<table><tr><th>Titel</th><th>Quelle</th><th>Score</th><th>Content (Vorschau)</th></tr>';
+                    result.results.forEach(doc => {
+                        const preview = doc.content.substring(0, 100) + '...';
+                        html += `<tr>
+                            <td>${doc.title}</td>
+                            <td>${doc.source}</td>
+                            <td>${doc.score ? doc.score.toFixed(2) : 'N/A'}</td>
+                            <td>${preview}</td>
+                        </tr>`;
+                    });
+                    html += '</table>';
+                    listEl.innerHTML = html;
+                    showStatus('doc-status', `${result.count} Dokumente gefunden`, 'success');
+                } else {
+                    listEl.innerHTML = '<p>Keine Dokumente gefunden</p>';
+                    showStatus('doc-status', 'Keine Dokumente gefunden', 'info');
+                }
+            } catch (error) {
+                showStatus('doc-status', 'Fehler: ' + error.message, 'error');
+            }
+        }
+
+        // Index Management
+        async function loadIndexStatus() {
+            const tenantId = 'default'; // oder dynamisch
+            try {
+                const response = await fetch(`${API_BASE}/documents/status`, {
+                    headers: { 'X-Tenant-Id': tenantId }
+                });
+
+                const result = await response.json();
+                const displayEl = document.getElementById('index-status-display');
+
+                displayEl.innerHTML = `
+                    <div class="stat-card">
+                        <h3>${result.documentCount || 0}</h3>
+                        <p>Dokumente (${result.tenantId})</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>${result.indexName || 'N/A'}</h3>
+                        <p>Index Name</p>
+                    </div>
+                `;
+            } catch (error) {
+                showStatus('index-status', 'Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function clearIndex() {
+            const tenantId = document.getElementById('clear-tenant').value;
+            if (!confirm(`Index für Tenant "${tenantId || 'alle'}" wirklich leeren?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/documents/clear`, {
+                    method: 'DELETE',
+                    headers: { 'X-Tenant-Id': tenantId || 'default' }
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    showStatus('index-status', 'Index geleert', 'success');
+                } else {
+                    showStatus('index-status', 'Fehler: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showStatus('index-status', 'Fehler: ' + error.message, 'error');
+            }
+        }
+
+        async function recreateIndex() {
+            if (!confirm('Index komplett neu erstellen? ALLE Daten gehen verloren!')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/documents/index/recreate`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    showStatus('index-status', 'Index neu erstellt', 'success');
+                } else {
+                    showStatus('index-status', 'Fehler: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showStatus('index-status', 'Fehler: ' + error.message, 'error');
+            }
+        }
+
+        // Load initial data
+        window.addEventListener('load', () => {
+            loadIndexStatus();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Analysis Test</title>
+</head>
+<body>
+    <h1>Analysis Load Test</h1>
+    <div id="result">Loading...</div>
+    
+    <script>
+        const API_BASE = window.location.origin;
+        const urlParams = new URLSearchParams(window.location.search);
+        const analysisId = urlParams.get('id');
+        
+        console.log('API_BASE:', API_BASE);
+        console.log('analysisId:', analysisId);
+        
+        if (analysisId) {
+            const url = `${API_BASE}/api/analysis/${analysisId}`;
+            console.log('Fetching:', url);
+            
+            fetch(url)
+                .then(r => {
+                    console.log('Response status:', r.status);
+                    return r.json();
+                })
+                .then(data => {
+                    console.log('Data:', data);
+                    document.getElementById('result').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                })
+                .catch(err => {
+                    console.error('Error:', err);
+                    document.getElementById('result').textContent = 'Error: ' + err.message;
+                });
+        } else {
+            document.getElementById('result').textContent = 'No ID provided';
+        }
+    </script>
+</body>
+</html>

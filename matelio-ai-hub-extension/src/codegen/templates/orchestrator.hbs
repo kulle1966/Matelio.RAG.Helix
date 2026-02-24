@@ -1,0 +1,161 @@
+using System;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+
+namespace {{namespace}}
+{
+    /// <summary>
+    /// {{description}}
+    /// Generated orchestrator for mapping data between {{source.backendName}} and {{target.backendName}}
+    /// </summary>
+    public class {{className}}
+    {
+        private readonly {{source.clientName}} _sourceClient;
+        private readonly {{target.clientName}} _targetClient;
+        {{#if includeLogging}}
+        private readonly ILogger<{{className}}> _logger;
+        {{/if}}
+
+        public {{className}}(
+            {{source.clientName}} sourceClient,
+            {{target.clientName}} targetClient{{#if includeLogging}},
+            ILogger<{{className}}> logger{{/if}}
+        )
+        {
+            _sourceClient = sourceClient ?? throw new ArgumentNullException(nameof(sourceClient));
+            _targetClient = targetClient ?? throw new ArgumentNullException(nameof(targetClient));
+            {{#if includeLogging}}
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            {{/if}}
+        }
+
+        /// <summary>
+        /// Orchestrates data transfer from {{source.backendName}} to {{target.backendName}}
+        /// </summary>
+        {{#each parameters}}
+        /// <param name="{{name}}">{{description}}</param>
+        {{/each}}
+        /// <returns>The created/updated target entity</returns>
+        public async Task<{{target.requestType}}> ExecuteAsync({{#each parameters}}{{type}} {{name}}{{#unless @last}}, {{/unless}}{{/each}})
+        {
+            {{#if includeLogging}}
+            _logger.LogInformation("Starting orchestration: {{name}}");
+            {{/if}}
+
+            {{#if includeErrorHandling}}
+            try
+            {
+            {{/if}}
+                // Step 1: Fetch data from source API
+                {{#if includeLogging}}
+                _logger.LogDebug("Fetching data from {{source.backendName}}");
+                {{/if}}
+                var sourceData = await _sourceClient.{{source.methodName}}({{#each sourceParameters}}{{name}}{{#unless @last}}, {{/unless}}{{/each}});
+
+                {{#if includeValidation}}
+                // Validate source data
+                if (sourceData == null)
+                {
+                    {{#if includeLogging}}
+                    _logger.LogError("Source data is null");
+                    {{/if}}
+                    throw new InvalidOperationException("Failed to fetch source data");
+                }
+                {{/if}}
+
+                // Step 2: Transform data using field mappings
+                {{#if includeLogging}}
+                _logger.LogDebug("Transforming data");
+                {{/if}}
+                var targetData = MapSourceToTarget(sourceData);
+
+                {{#if includeValidation}}
+                // Validate mapped data
+                ValidateTargetData(targetData);
+                {{/if}}
+
+                // Step 3: Send data to target API
+                {{#if includeLogging}}
+                _logger.LogDebug("Sending data to {{target.backendName}}");
+                {{/if}}
+                var result = await _targetClient.{{target.methodName}}(targetData);
+
+                {{#if includeLogging}}
+                _logger.LogInformation("Orchestration completed successfully");
+                {{/if}}
+
+                return result;
+            {{#if includeErrorHandling}}
+            }
+            catch (Exception ex)
+            {
+                {{#if includeLogging}}
+                _logger.LogError(ex, "Orchestration failed");
+                {{/if}}
+                throw new OrchestrationException("Failed to execute orchestration", ex);
+            }
+            {{/if}}
+        }
+
+        /// <summary>
+        /// Maps source data to target data structure
+        /// </summary>
+        private {{target.requestType}} MapSourceToTarget({{source.responseType}} source)
+        {
+            var target = new {{target.requestType}}
+            {
+                {{#each mappings}}
+                {{targetProperty}} = {{#if transformation}}{{applyTransformation source sourceProperty transformation}}{{else}}source.{{sourceProperty}}{{/if}}{{#unless @last}},{{/unless}}
+                {{/each}}
+            };
+
+            return target;
+        }
+
+        {{#if includeValidation}}
+        /// <summary>
+        /// Validates target data before sending
+        /// </summary>
+        private void ValidateTargetData({{target.requestType}} target)
+        {
+            {{#each validations}}
+            if ({{condition}})
+            {
+                throw new ValidationException("{{message}}");
+            }
+            {{/each}}
+        }
+        {{/if}}
+
+        {{#each transformationMethods}}
+        /// <summary>
+        /// {{description}}
+        /// </summary>
+        private {{returnType}} {{methodName}}({{parameters}})
+        {
+            {{body}}
+        }
+        {{/each}}
+    }
+
+    {{#if includeErrorHandling}}
+    /// <summary>
+    /// Exception thrown when orchestration fails
+    /// </summary>
+    public class OrchestrationException : Exception
+    {
+        public OrchestrationException(string message) : base(message) { }
+        public OrchestrationException(string message, Exception innerException) : base(message, innerException) { }
+    }
+    {{/if}}
+
+    {{#if includeValidation}}
+    /// <summary>
+    /// Exception thrown when validation fails
+    /// </summary>
+    public class ValidationException : Exception
+    {
+        public ValidationException(string message) : base(message) { }
+    }
+    {{/if}}
+}

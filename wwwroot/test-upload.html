@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Upload Test - Multipart</title>
+</head>
+<body>
+    <h1>Upload Test (Multipart)</h1>
+    <input type="file" id="fileInput">
+    <button id="uploadBtn">Upload with Multipart</button>
+    <button id="uploadBinaryBtn">Upload with Binary</button>
+    <div id="result"></div>
+
+    <script>
+        // Multipart upload
+        document.getElementById('uploadBtn').addEventListener('click', async () => {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) {
+                alert('Bitte Datei auswählen');
+                return;
+            }
+
+            document.getElementById('result').textContent = 'Uploading with multipart/form-data...';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                console.log('Sending multipart request to:', 'http://localhost:7071/api/analysis/upload');
+                console.log('File name:', file.name);
+                console.log('File size:', file.size);
+
+                const response = await fetch('http://localhost:7071/api/analysis/upload', {
+                    method: 'POST',
+                    headers: {
+                        'X-Tenant-Id': 'default'
+                    },
+                    body: formData
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response statusText:', response.statusText);
+
+                if (!response.ok) {
+                    const text = await response.text();
+                    console.log('Response body:', text);
+                    throw new Error(`Upload failed: ${response.status} ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                console.log('Success:', result);
+                document.getElementById('result').textContent = 'SUCCESS (Multipart): ' + JSON.stringify(result, null, 2);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('result').textContent = 'ERROR: ' + error.message;
+            }
+        });
+
+        // Binary upload (original method)
+        document.getElementById('uploadBinaryBtn').addEventListener('click', async () => {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) {
+                alert('Bitte Datei auswählen');
+                return;
+            }
+
+            document.getElementById('result').textContent = 'Uploading with binary...';
+
+            try {
+                const blob = await file.arrayBuffer();
+                
+                console.log('Sending binary request to:', 'http://localhost:7071/api/analysis/upload');
+                console.log('File name:', file.name);
+                console.log('File size:', blob.byteLength);
+
+                const response = await fetch('http://localhost:7071/api/analysis/upload', {
+                    method: 'POST',
+                    headers: {
+                        'X-Tenant-Id': 'default',
+                        'X-File-Name': file.name,
+                        'Content-Type': 'application/octet-stream'
+                    },
+                    body: blob
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response statusText:', response.statusText);
+
+                if (!response.ok) {
+                    const text = await response.text();
+                    console.log('Response body:', text);
+                    throw new Error(`Upload failed: ${response.status} ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                console.log('Success:', result);
+                document.getElementById('result').textContent = 'SUCCESS (Binary): ' + JSON.stringify(result, null, 2);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('result').textContent = 'ERROR: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>
+

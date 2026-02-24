@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helix RAG Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .upload-section {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .upload-form {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .file-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .upload-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .upload-btn:hover {
+            background: #5568d3;
+        }
+
+        .upload-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f7fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .context-info {
+            margin-top: 8px;
+            padding: 8px;
+            background: #e8eaf6;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .context-source {
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .input-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status {
+            padding: 8px 12px;
+            margin: 10px 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .info-section {
+            padding: 10px 20px;
+            background: #fff3cd;
+            border-bottom: 1px solid #ffc107;
+            font-size: 12px;
+            color: #856404;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .info-label {
+            font-weight: 600;
+        }
+
+        .info-value {
+            background: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .refresh-btn {
+            padding: 4px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .refresh-btn:hover {
+            background: #5568d3;
+        }
+
+        .status-lights {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .status-light {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .light {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            box-shadow: 0 0 5px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .light.green {
+            background: #4caf50;
+            box-shadow: 0 0 8px #4caf50;
+        }
+
+        .light.red {
+            background: #f44336;
+            box-shadow: 0 0 8px #f44336;
+        }
+
+        .light.yellow {
+            background: #ffc107;
+            box-shadow: 0 0 8px #ffc107;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Helix RAG Chat</h1>
+            <p>Powered by ORBIS Matelio Helix</p>
+        </div>
+
+        <div class="info-section">
+            <div class="status-lights">
+                <div class="status-light">
+                    <div class="light yellow" id="searchLight"></div>
+                    <span>RAG-Server</span>
+                </div>
+                <div class="status-light">
+                    <div class="light yellow" id="llmLight"></div>
+                    <span>Helix LLM</span>
+                </div>
+            </div>
+            <div class="info-item">
+                <span class="info-label">📊 Index:</span>
+                <span class="info-value" id="indexName">-</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">📄 Dokumente:</span>
+                <span class="info-value" id="docCount">0</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">📁 Dateien:</span>
+                <span class="info-value" id="fileCount">0</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">🤖 Model:</span>
+                <span class="info-value">Llama-3.3-70B</span>
+            </div>
+            <button class="refresh-btn" onclick="loadIndexStatus()">🔄 Aktualisieren</button>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-form">
+                <div class="file-input-wrapper">
+                    <input type="text" id="tenantInput" placeholder="Tenant-ID (z.B. kunde123)" 
+                           style="padding: 10px; border: 1px solid #667eea; border-radius: 8px; flex: 0 0 200px; font-size: 14px;">
+                </div>
+                <div class="file-input-wrapper">
+                    <input type="file" id="fileInput" class="file-input" accept=".pdf,.txt,.md,.markdown">
+                </div>
+                <button id="uploadBtn" class="upload-btn">📤 Upload</button>
+            </div>
+        </div>
+
+        <div id="statusArea"></div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="message assistant">
+                <div class="message-content">
+                    Hallo! Ich bin Helix, dein KI-Assistent. Du kannst Dokumente hochladen und ich beantworte Fragen basierend auf dem Inhalt.
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <form class="input-form" id="chatForm">
+                <input 
+                    type="text" 
+                    id="messageInput" 
+                    class="message-input" 
+                    placeholder="Stelle eine Frage..." 
+                    autocomplete="off"
+                >
+                <button type="submit" id="sendBtn" class="send-btn">Senden</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:7071/api';
+        const chatArea = document.getElementById('chatArea');
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const fileInput = document.getElementById('fileInput');
+        const tenantInput = document.getElementById('tenantInput');
+        const statusArea = document.getElementById('statusArea');
+
+        // Get current tenant ID
+        function getTenantId() {
+            return tenantInput.value.trim() || 'default';
+        }
+
+        // Load index status on page load
+        async function loadIndexStatus() {
+            try {
+                const tenantId = getTenantId();
+                const response = await fetch(`${API_BASE}/documents/status`, {
+                    headers: {
+                        'X-Tenant-Id': tenantId
+                    }
+                });
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    document.getElementById('indexName').textContent = data.indexName || '-';
+                    document.getElementById('docCount').textContent = data.totalDocuments || 0;
+                    document.getElementById('fileCount').textContent = data.uniqueFiles?.length || 0;
+                    
+                    // Update tooltip with file names
+                    const fileCountEl = document.getElementById('fileCount');
+                    if (data.uniqueFiles && data.uniqueFiles.length > 0) {
+                        fileCountEl.title = 'Dateien:\n' + data.uniqueFiles.join('\n');
+                    }
+                    
+                    // Update RAG-Server status light
+                    setStatusLight('searchLight', 'green', 'RAG-Server: Verbunden');
+                } else {
+                    setStatusLight('searchLight', 'red', 'RAG-Server: Fehler');
+                }
+            } catch (error) {
+                console.error('Failed to load index status:', error);
+                setStatusLight('searchLight', 'red', 'RAG-Server: Nicht erreichbar');
+            }
+        }
+
+        // Check LLM status
+        async function checkLLMStatus() {
+            try {
+                // Use dedicated health check endpoint
+                const response = await fetch(`${API_BASE}/health/llm`, {
+                    method: 'GET'
+                });
+
+                if (response.ok) {
+                    setStatusLight('llmLight', 'green', 'Helix LLM: Verbunden');
+                } else {
+                    setStatusLight('llmLight', 'yellow', 'Helix LLM: Warnung');
+                }
+            } catch (error) {
+                console.error('Failed to check LLM status:', error);
+                setStatusLight('llmLight', 'red', 'Helix LLM: Nicht erreichbar');
+            }
+        }
+
+        // Set status light color
+        function setStatusLight(elementId, color, tooltip) {
+            const light = document.getElementById(elementId);
+            light.className = `light ${color}`;
+            light.parentElement.title = tooltip;
+        }
+
+        // Load status on page load
+        loadIndexStatus();
+        checkLLMStatus();
+
+        function showStatus(message, type = 'success') {
+            statusArea.innerHTML = `<div class="status ${type}">${message}</div>`;
+            setTimeout(() => {
+                statusArea.innerHTML = '';
+            }, 5000);
+        }
+
+        function addMessage(content, isUser = false, contextInfo = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            let html = `<div class="message-content">${content}`;
+            
+            if (contextInfo && contextInfo.length > 0) {
+                html += '<div class="context-info">📚 Quellen:';
+                contextInfo.forEach(ctx => {
+                    html += `<div class="context-source">• ${ctx.title} (Score: ${ctx.score.toFixed(2)})</div>`;
+                });
+                html += '</div>';
+            }
+            
+            html += '</div>';
+            messageDiv.innerHTML = html;
+            
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Add user message
+            addMessage(message, true);
+            messageInput.value = '';
+            
+            // Disable input
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<span class="loading"></span>';
+
+            try {
+                const tenantId = getTenantId();
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Tenant-Id': tenantId
+                    },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    addMessage(data.message, false, data.contextUsed);
+                } else {
+                    addMessage(`Fehler: ${data.error || 'Unbekannter Fehler'}`, false);
+                    showStatus(`Fehler: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                addMessage('Fehler: Verbindung zum Server fehlgeschlagen. Stelle sicher, dass die Azure Functions laufen.', false);
+                showStatus('Verbindungsfehler. Prüfe, ob der Server läuft.', 'error');
+                console.error('Chat error:', error);
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = 'Senden';
+            }
+        });
+
+        uploadBtn.addEventListener('click', async () => {
+            const file = fileInput.files[0];
+            if (!file) {
+                showStatus('Bitte wähle eine Datei aus.', 'error');
+                return;
+            }
+
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span class="loading"></span>';
+
+            try {
+                // Read file as base64
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    const base64 = e.target.result.split(',')[1];
+
+                    try {
+                        const tenantId = getTenantId();
+                        const response = await fetch(`${API_BASE}/documents/upload`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Tenant-Id': tenantId
+                            },
+                            body: JSON.stringify({
+                                fileName: file.name,
+                                fileContentBase64: base64
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (response.ok) {
+                            showStatus(`✅ ${file.name} erfolgreich hochgeladen! ${data.chunksIndexed} Chunks indiziert.`, 'success');
+                            fileInput.value = '';
+                            addMessage(`Dokument "${file.name}" wurde erfolgreich hochgeladen und indiziert. Du kannst jetzt Fragen dazu stellen!`, false);
+                            
+                            // Refresh index status after upload
+                            setTimeout(() => loadIndexStatus(), 1000);
+                        } else {
+                            showStatus(`Fehler beim Upload: ${data.error}`, 'error');
+                        }
+                    } catch (error) {
+                        showStatus('Upload fehlgeschlagen. Prüfe die Serververbindung.', 'error');
+                        console.error('Upload error:', error);
+                    } finally {
+                        uploadBtn.disabled = false;
+                        uploadBtn.innerHTML = '📤 Upload';
+                    }
+                };
+
+                reader.readAsDataURL(file);
+            } catch (error) {
+                showStatus('Fehler beim Lesen der Datei.', 'error');
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '📤 Upload';
+            }
+        });
+
+        // Enable enter to send
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.dispatchEvent(new Event('submit'));
+            }
+        });
+
+        // Reload status when tenant changes
+        tenantInput.addEventListener('change', () => {
+            loadIndexStatus();
+        });
+    </script>
+</body>
+</html>

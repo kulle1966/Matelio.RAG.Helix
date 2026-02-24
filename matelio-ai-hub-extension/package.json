@@ -1,0 +1,193 @@
+{
+  "name": "matelio-ai-hub",
+  "displayName": "Matelio AI Hub",
+  "description": "AI-powered multi-backend integration through Model Context Protocol",
+  "version": "0.1.0",
+  "publisher": "matelio",
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/matelio/matelio-ai-hub"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Other"
+  ],
+  "keywords": [
+    "mcp",
+    "model context protocol",
+    "ai",
+    "copilot",
+    "document intelligence",
+    "multi-backend"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:matelio-ai-hub.helloWorld",
+    "onCommand:matelio-ai-hub.startServer",
+    "onCommand:matelio-ai-hub.stopServer",
+    "onCommand:matelio-ai-hub.restartServer",
+    "onCommand:matelio-ai-hub.addBackend",
+    "onCommand:matelio-ai-hub.listBackends",
+    "onCommand:matelio-ai-hub.testConnection",
+    "onCommand:matelio-ai-hub.viewStatus",
+    "onCommand:matelio-ai-hub.createOrchestration"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "matelio-ai-hub.helloWorld",
+        "title": "Matelio: Hello World"
+      },
+      {
+        "command": "matelio-ai-hub.startServer",
+        "title": "Matelio: Start MCP Server"
+      },
+      {
+        "command": "matelio-ai-hub.stopServer",
+        "title": "Matelio: Stop MCP Server"
+      },
+      {
+        "command": "matelio-ai-hub.restartServer",
+        "title": "Matelio: Restart MCP Server"
+      },
+      {
+        "command": "matelio-ai-hub.addBackend",
+        "title": "Matelio: Add Backend API"
+      },
+      {
+        "command": "matelio-ai-hub.listBackends",
+        "title": "Matelio: List Backends"
+      },
+      {
+        "command": "matelio-ai-hub.testConnection",
+        "title": "Matelio: Test Backend Connection"
+      },
+      {
+        "command": "matelio-ai-hub.viewStatus",
+        "title": "Matelio: View Server Status"
+      },
+      {
+        "command": "matelio-ai-hub.generateClientCode",
+        "title": "Matelio: Generate Client Code"
+      },
+      {
+        "command": "matelio-ai-hub.generateDTOs",
+        "title": "Matelio: Generate DTOs Only"
+      },
+      {
+        "command": "matelio-ai-hub.previewCode",
+        "title": "Matelio: Preview Generated Code"
+      },
+      {
+        "command": "matelio-ai-hub.createOrchestration",
+        "title": "Matelio: Create API Orchestration",
+        "icon": "$(link)"
+      }
+    ],
+    "configuration": {
+      "title": "Matelio AI Hub",
+      "properties": {
+        "matelioAiHub.backends": {
+          "type": "array",
+          "default": [],
+          "description": "Configured backend APIs",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Backend name"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "azure-functions",
+                  "rest",
+                  "rest-api",
+                  "graphql",
+                  "odata"
+                ],
+                "description": "Backend type"
+              },
+              "url": {
+                "type": "string",
+                "description": "Backend URL"
+              },
+              "openApiUrl": {
+                "type": "string",
+                "description": "Optional OpenAPI/Swagger URL"
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true,
+                "description": "Enable/disable this backend"
+              }
+            }
+          }
+        },
+        "matelioAiHub.autoStart": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically start MCP server on VS Code startup"
+        },
+        "matelioAiHub.logLevel": {
+          "type": "string",
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ],
+          "default": "info",
+          "description": "Log level for MCP server"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "webpack",
+    "watch": "webpack --watch",
+    "package": "webpack --mode production --devtool hidden-source-map",
+    "compile-tests": "tsc -p . --outDir out",
+    "watch-tests": "tsc -p . -w --outDir out",
+    "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "copy-webpack-plugin": "^13.0.1",
+    "eslint": "^9.39.2",
+    "ts-loader": "^9.5.4",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.54.0",
+    "webpack": "^5.104.1",
+    "webpack-cli": "^6.0.1"
+  },
+  "dependencies": {
+    "@apidevtools/swagger-parser": "^10.1.0",
+    "@modelcontextprotocol/sdk": "^0.5.0",
+    "@types/handlebars": "^4.0.40",
+    "axios": "^1.6.7",
+    "dotenv": "^16.4.1",
+    "fast-xml-parser": "^5.3.5",
+    "fastest-levenshtein": "^1.0.16",
+    "form-data": "^4.0.0",
+    "glob": "^10.3.10",
+    "handlebars": "^4.7.8",
+    "prettier": "^3.8.1",
+    "xlsx": "^0.18.5",
+    "zod": "^3.22.4"
+  }
+}
