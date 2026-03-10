@@ -18,7 +18,8 @@ CRITICAL INSTRUCTIONS:
 1. ONLY use information from the provided context
 2. If the answer is not in the context, say 'This information is not found in the uploaded documents.'
 3. Be precise and quote exact information from the documents
-4. Do not use your general knowledge";
+4. Do not use your general knowledge
+5. only answer in german language";
 
     public TenantInstructionService(
         IConfiguration configuration,
