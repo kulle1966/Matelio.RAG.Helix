@@ -1,0 +1,38 @@
+{
+  "name": "@matelio/nexus-jira-support",
+  "version": "1.0.0",
+  "description": "Matelio Nexus – Jira Support Agent mit Matelio Cortex (RAG) + Matelio Helix (LLM) + HITL",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "inspect": "node --inspect dist/index.js"
+  },
+  "keywords": [
+    "mcp",
+    "jira",
+    "support",
+    "cortex",
+    "helix",
+    "nexus",
+    "rag",
+    "hitl",
+    "triage"
+  ],
+  "author": "Matelio Team",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^0.5.0",
+    "axios": "^1.6.7",
+    "dotenv": "^16.4.1",
+    "winston": "^3.19.0",
+    "winston-daily-rotate-file": "^5.0.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.16",
+    "typescript": "^5.3.3"
+  }
+}
